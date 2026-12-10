@@ -7,6 +7,8 @@ let subs = 0;
 class Img {
   constructor(n) { this.src = `/api/file?path=${n}`; this.complete = false; this.naturalWidth = 0; this.on = []; this.dataset = {};
     const c = new Set(); this.classList = { add: (x) => c.add(x), remove: (x) => c.delete(x), contains: (x) => c.has(x), toggle: () => {} }; }
+  getAttribute() { return null; }
+  closest() { return null; }
   addEventListener(type, fn) { subs++; this.on.push([type, fn]); }
   fire(type) { const now = this.on.filter(([t]) => t === type); this.on = this.on.filter(([t]) => t !== type && !(type === "error" && t === "load") && !(type === "load" && t === "error") ? true : false); for (const [, fn] of now) fn(); }
 }
