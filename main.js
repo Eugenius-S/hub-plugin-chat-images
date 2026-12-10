@@ -15,34 +15,44 @@ const BIG = { w: 1000, h: 750 };   // bigger in either dimension means "big": sh
 const MANY = 3;                    // this many images in a message or more: all of them are previews
 const known = new Map();           // address -> { w, h }: redrawing the feed does not flicker, the size is already known
 
+// the size the hub wrote on the element (width/height attributes, read by the core from the file) is known before the
+// file arrives: with it the message is laid out in the first frame, not when its pictures have loaded
+const attrSize = (img) => {
+  const w = parseInt(img.getAttribute("width"), 10), h = parseInt(img.getAttribute("height"), 10);
+  return w > 0 && h > 0 ? { w, h } : null;
+};
 const sizeOf = (img) => known.get(img.src) || (img.complete && img.naturalWidth
-  ? known.set(img.src, { w: img.naturalWidth, h: img.naturalHeight }).get(img.src) : null);
+  ? known.set(img.src, { w: img.naturalWidth, h: img.naturalHeight }).get(img.src) : attrSize(img));
 const failed = (img) => img.classList.contains("broken") || (img.complete && !img.naturalWidth && !!img.src);
 const waiting = new WeakSet();   // images already waiting for load/error: do not subscribe a second time
 
-// the whole message: all its images and their sizes; if some have not loaded, wait (while waiting the image is hidden,
-// so there is no jump). Wait for each one once: subscribing again on every error doubled the handlers, and a chat with
-// dozens of broken images (deleted MJ grids) hung the page
+// the whole message: all its images and their sizes. The size comes from the file, from the hub's width/height attributes
+// or, for a message of MANY images (all previews whatever their size), is not needed at all: such a message is laid out in
+// the first frame, and its boxes already have their places while the files load. Only a message of one or two images with no
+// size known waits for the files (while waiting the image is hidden, so there is no jump). Wait for each one once:
+// subscribing again on every error doubled the handlers, and a chat with dozens of broken images (deleted MJ grids) hung the page
 function lay(row) {
   const imgs = [...row.querySelectorAll(PICK.replaceAll(".feed ", ""))].filter((i) => !failed(i));
   if (!imgs.length) return;
   const sizes = imgs.map(sizeOf);
+  const many = imgs.length >= MANY;
   if (sizes.some((s) => !s)) {
     for (const [i, img] of imgs.entries()) if (!sizes[i] && !waiting.has(img)) {
       waiting.add(img);
-      img.classList.add("ci-wait");
-      const done = () => { waiting.delete(img); img.classList.remove("ci-wait"); lay(row); };
+      if (!many) img.classList.add("ci-wait");
+      // the row may be rebuilt by the hub before the file arrives: lay out the row the image is in now
+      const done = () => { waiting.delete(img); img.classList.remove("ci-wait"); lay(img.closest(".row") || img.parentElement || row); };
       img.addEventListener("load", done, { once: true });
       img.addEventListener("error", done, { once: true });   // a broken one is filtered out in lay (failed), nothing more to wait for
     }
-    return;
+    if (!many) return;
   }
-  const small = imgs.length < MANY && sizes.every((s) => s.w <= BIG.w && s.h <= BIG.h);
+  const small = !many && sizes.every((s) => s.w <= BIG.w && s.h <= BIG.h);
   for (const [i, img] of imgs.entries()) {
     img.classList.remove("ci-wait");
     img.classList.toggle("ci-full", small);
     img.classList.toggle("ci-thumb", !small);
-    img.style.setProperty("--ci-w", `${sizes[i].w}px`);
+    if (sizes[i]) img.style.setProperty("--ci-w", `${sizes[i].w}px`);
     img.title ||= t("open");
   }
   for (const box of row.querySelectorAll(".thumbs, .attach-list")) box.classList.toggle("ci-grid", !small);

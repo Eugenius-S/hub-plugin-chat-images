@@ -39,7 +39,7 @@ class Source(unittest.TestCase):
         self.assertIn('".feed .thumbs img, .feed .attach-list img"', js)   # the message's images and sent files
         self.assertIn("BIG = { w: 1000, h: 750 }", js)
         self.assertIn("MANY = 3", js)
-        self.assertIn("imgs.length < MANY && sizes.every((s) => s.w <= BIG.w && s.h <= BIG.h)", js)
+        self.assertIn("!many && sizes.every((s) => s.w <= BIG.w && s.h <= BIG.h)", js)
         self.assertIn('"ci-full", small', js)
         self.assertIn('"ci-thumb", !small', js)
         self.assertNotIn("body.append", js)                  # the lightbox is the hub's own, we do not build one
@@ -100,6 +100,15 @@ class Strings(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstFrame(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "node is required")
+    def test_a_message_is_laid_out_before_its_files_arrive(self):
+        # width/height from the hub, or three and more images: the classes are set at once, so the message keeps its boxes
+        # while the files load; one or two images with no size known still wait (hidden); a rebuilt row is laid out anew
+        out = subprocess.run(["node", os.path.join(ROOT, "tests", "first.mjs")], capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.strip(), "ok", out.stdout)
 
 
 class BrokenPictures(unittest.TestCase):

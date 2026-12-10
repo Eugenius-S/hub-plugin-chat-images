@@ -21,7 +21,10 @@ falls back to English.
 ## How it works
 
 The plugin only decides the size: it watches the feed, counts a message's images and their size, and sets a class:
-`ci-full` (as is) or `ci-thumb` (preview). The lightbox is the hub's own; the plugin only adds motion and pan to it.
+`ci-full` (as is) or `ci-thumb` (preview). It does this in the first frame a message is drawn, before its files arrive,
+so the message does not change height when they do: the size comes from the `width`/`height` the hub puts on the image (when
+the hub does so), and a message of three or more images needs no size at all (they are all previews). Only one or two
+images of an unknown size wait for their files (hidden meanwhile). The lightbox is the hub's own; the plugin only adds motion and pan to it.
 
 ## Tests
 
