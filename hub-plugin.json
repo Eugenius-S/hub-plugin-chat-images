@@ -1,6 +1,8 @@
 {
   "name": "chat-images",
-  "icon": "icon.png",
+  "icon": "icon.svg",
+  "iconColor": 0,
+  "iconSource": "icons8:forma-regular-filled/zHJENGHIBuph",
   "description": "Images from the agent show right in the chat: big ones at full size, several in a row as small previews. A click opens an image full screen: flip with the arrows, zoom with a click, drag with the mouse.",
   "why": "The image is visible at once, without opening a file, and a row of screenshots does not stretch the chat",
   "i18n": {
@@ -9,7 +11,7 @@
       "why": "Картинку видно сразу, без открытия файла, а ряд скриншотов не растягивает чат"
     }
   },
-  "version": "0.3.2",
+  "version": "0.3.3",
   "hub": "^1.10",
   "web": "main.js"
 }
